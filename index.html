@@ -67,11 +67,21 @@
         <button onclick="navigateTo('dieta')" id="dnav-dieta" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Dieta</button>
       </nav>
 
-      <!-- Mini indicador caso o cronômetro esteja ativo -->
-      <button id="header-timer-pill" onclick="navigateTo('treino')" class="hidden shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold font-mono flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="header-timer-text">00:00:00</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Botão de exportar todos os dados (backup JSON) -->
+        <button onclick="exportAllData()" title="Exportar todos os dados (backup)" class="btn-tap px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 text-slate-300 hover:text-white text-[11px] font-bold flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden sm:inline">Exportar</span>
+        </button>
+
+        <!-- Mini indicador caso o cronômetro esteja ativo -->
+        <button id="header-timer-pill" onclick="navigateTo('treino')" class="hidden shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold font-mono flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="header-timer-text">00:00:00</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -185,12 +195,37 @@
           <button id="btn-timer-pause" onclick="togglePauseWorkoutTimer()" class="btn-tap py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold">
             Pausar
           </button>
-          <button onclick="finishWorkoutTimer()" class="btn-tap py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm">
-            Finalizar Treino
+          <button onclick="finishAndSaveWorkout()" class="btn-tap py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm">
+            Finalizar e Salvar
           </button>
           <button onclick="resetWorkoutTimer()" class="btn-tap py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
             Zerar
           </button>
+        </div>
+
+        <div id="workout-timer-summary" class="hidden rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 flex items-center justify-between gap-2">
+          <span id="workout-timer-summary-text" class="text-xs font-bold text-emerald-300"></span>
+          <button onclick="dismissTimerSummary()" class="text-[11px] font-bold text-emerald-400 hover:underline shrink-0">OK</button>
+        </div>
+      </div>
+
+      <!-- Sub-abas de Treino -->
+      <div class="bg-slate-900 border border-slate-800 p-1 rounded-2xl grid grid-cols-3 gap-1">
+        <button onclick="switchTreinoTab('ficha')" id="ttab-ficha" class="btn-tap py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition">Ficha</button>
+        <button onclick="switchTreinoTab('progresso')" id="ttab-progresso" class="btn-tap py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">Progresso</button>
+        <button onclick="switchTreinoTab('historico')" id="ttab-historico" class="btn-tap py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition">Histórico</button>
+      </div>
+
+      <!-- Sub-aba: FICHA -->
+      <div id="treino-ficha" class="space-y-4">
+        <div id="day-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <div class="card-soft rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Data da Sessão</label>
+            <input type="date" id="workout-date-input" class="text-sm font-bold text-white bg-transparent focus:outline-none mt-0.5" />
+          </div>
+          <span class="text-[11px] font-semibold text-slate-500">Atualiza ao iniciar</span>
         </div>
 
         <div id="workout-timer-summary" class="hidden rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 flex items-center justify-between gap-2">
@@ -218,12 +253,20 @@
           <span class="text-[11px] font-semibold text-slate-500">Referência por data</span>
         </div>
 
-        <div class="flex items-center justify-between px-1">
-          <div>
-            <h3 id="active-split-title" class="text-sm font-extrabold text-white"></h3>
-            <p id="active-split-subtitle" class="text-xs text-slate-400"></p>
+        <!-- Card de Volume Total da Sessão (inspirado no layout de referência) -->
+        <div class="card-soft rounded-2xl p-4 flex items-center justify-between gap-3 border-slate-800/90">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Volume Total da Sessão</span>
+            <div class="flex items-baseline flex-wrap gap-1.5 mt-1">
+              <span id="active-split-volume" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">0 kg</span>
+              <span id="active-split-volume-meta" class="text-xs font-semibold text-slate-400">/ meta —</span>
+            </div>
+            <p id="active-split-title" class="text-xs font-bold text-sky-400 mt-1 truncate"></p>
           </div>
-          <span id="active-split-volume" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-500/15 text-sky-400 border border-blue-500/30">0 kg</span>
+          <div class="shrink-0 text-right space-y-1">
+            <span id="active-split-metas-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">0/0 metas</span>
+            <p id="active-split-subtitle" class="text-[11px] font-medium text-slate-400"></p>
+          </div>
         </div>
 
         <!-- Banner de resumo da última sessão deste dia -->
@@ -231,9 +274,9 @@
 
         <div id="ficha-exercises-container" class="space-y-3"></div>
 
-        <button onclick="saveWorkoutSession()" class="btn-tap w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2">
+        <button onclick="finishAndSaveWorkout()" class="btn-tap w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-          Salvar Sessão no Histórico
+          Finalizar e Salvar Treino
         </button>
       </div>
 
@@ -513,7 +556,9 @@
           { name: 'Crucifixo na Polia (Cross-over) ou Voador', target: '3x 12-15', sets: [{ weight: 25, reps: 15 }, { weight: 25, reps: 14 }, { weight: 25, reps: 12 }] },
           { name: 'Desenvolvimento com Halteres (Sentado)', target: '4x 8-10', sets: [{ weight: 7, reps: 10 }, { weight: 7, reps: 10 }, { weight: 7, reps: 9 }, { weight: 7, reps: 8 }] },
           { name: 'Elevação Lateral na Polia (ou Halteres)', target: '4x 12-15', sets: [{ weight: 2.5, reps: 15 }, { weight: 2.5, reps: 15 }, { weight: 2.5, reps: 12 }, { weight: 2.5, reps: 12 }] },
-          { name: 'Elevação Frontal com Corda na Polia', target: '3x 12', sets: [{ weight: 4, reps: 12 }, { weight: 4, reps: 12 }, { weight: 4, reps: 12 }] }
+          { name: 'Elevação Frontal com Corda na Polia', target: '3x 12', sets: [{ weight: 4, reps: 12 }, { weight: 4, reps: 12 }, { weight: 4, reps: 12 }] },
+          { name: 'Abdominal', target: '3x 15', sets: [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }, { weight: 0, reps: 15 }] },
+          { name: 'Cardio — Esteira ou Bicicleta', target: '1x 15 min', sets: [{ weight: 0, reps: 15 }] }
         ]
       },
       {
@@ -525,7 +570,9 @@
           { name: 'Remada Baixa Sentada (Triângulo)', target: '3x 10-12', sets: [{ weight: 30, reps: 12 }, { weight: 30, reps: 10 }, { weight: 30, reps: 10 }] },
           { name: 'Pullover com Halteres', target: '3x 12-15', sets: [{ weight: 16, reps: 12 }, { weight: 16, reps: 10 }, { weight: 16, reps: 10 }] },
           { name: 'Crucifixo Inverso na Máquina (ou Halteres)', target: '4x 12-15', sets: [{ weight: 16, reps: 12 }, { weight: 16, reps: 12 }, { weight: 16, reps: 10 }, { weight: 16, reps: 10 }] },
-          { name: 'Encolhimento com Halteres ou Barra', target: '4x 12-15', sets: [{ weight: 18, reps: 15 }, { weight: 18, reps: 15 }, { weight: 18, reps: 15 }, { weight: 18, reps: 12 }] }
+          { name: 'Encolhimento com Halteres ou Barra', target: '4x 12-15', sets: [{ weight: 18, reps: 15 }, { weight: 18, reps: 15 }, { weight: 18, reps: 15 }, { weight: 18, reps: 12 }] },
+          { name: 'Abdominal', target: '3x 15', sets: [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }, { weight: 0, reps: 15 }] },
+          { name: 'Cardio — Esteira ou Bicicleta', target: '1x 15 min', sets: [{ weight: 0, reps: 15 }] }
         ]
       },
       {
@@ -538,7 +585,9 @@
           { name: 'Cadeira Extensora', target: '3x 12-15', sets: [{ weight: 35, reps: 15 }, { weight: 35, reps: 15 }, { weight: 35, reps: 14 }] },
           { name: 'Mesa Flexora (ou Cadeira Flexora)', target: '4x 10-12', sets: [{ weight: 25, reps: 12 }, { weight: 25, reps: 12 }, { weight: 25, reps: 12 }, { weight: 25, reps: 12 }] },
           { name: 'Levantamento Terra Romeno', target: '3x 10-12', sets: [{ weight: 10, reps: 12 }, { weight: 10, reps: 10 }, { weight: 10, reps: 10 }] },
-          { name: 'Panturrilha Sentado', target: '5x 12-15', sets: [{ weight: 15, reps: 15 }, { weight: 15, reps: 15 }, { weight: 15, reps: 15 }, { weight: 15, reps: 15 }, { weight: 15, reps: 15 }] }
+          { name: 'Panturrilha Sentado', target: '5x 12-15', sets: [{ weight: 15, reps: 15 }, { weight: 15, reps: 15 }, { weight: 15, reps: 15 }, { weight: 15, reps: 15 }, { weight: 15, reps: 15 }] },
+          { name: 'Abdominal', target: '3x 15', sets: [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }, { weight: 0, reps: 15 }] },
+          { name: 'Cardio — Esteira ou Bicicleta', target: '1x 15 min', sets: [{ weight: 0, reps: 15 }] }
         ]
       },
       {
@@ -551,7 +600,9 @@
           { name: 'Rosca Direta (Barra W)', target: '4x 8-12', sets: [{ weight: 15, reps: 12 }, { weight: 15, reps: 10 }, { weight: 15, reps: 10 }, { weight: 15, reps: 8 }] },
           { name: 'Rosca Inclinada com Halteres', target: '3x 10-12', sets: [{ weight: 7, reps: 12 }, { weight: 7, reps: 10 }, { weight: 7, reps: 10 }] },
           { name: 'Rosca Martelo com Halteres', target: '3x 10-12', sets: [{ weight: 7, reps: 12 }, { weight: 7, reps: 10 }, { weight: 7, reps: 10 }] },
-          { name: 'Rosca Inversa na Polia', target: '3x 15', sets: [{ weight: 7.5, reps: 15 }, { weight: 7.5, reps: 15 }, { weight: 7.5, reps: 15 }] }
+          { name: 'Rosca Inversa na Polia', target: '3x 15', sets: [{ weight: 7.5, reps: 15 }, { weight: 7.5, reps: 15 }, { weight: 7.5, reps: 15 }] },
+          { name: 'Abdominal', target: '3x 15', sets: [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }, { weight: 0, reps: 15 }] },
+          { name: 'Cardio — Esteira ou Bicicleta', target: '1x 15 min', sets: [{ weight: 0, reps: 15 }] }
         ]
       },
       {
@@ -564,7 +615,8 @@
           { name: 'Afundo no Smith', target: '3x 10', sets: [{ weight: 5, reps: 10 }, { weight: 5, reps: 10 }, { weight: 5, reps: 10 }] },
           { name: 'Cadeira Abdutora', target: '3x 15', sets: [{ weight: 30, reps: 15 }, { weight: 30, reps: 15 }, { weight: 30, reps: 15 }] },
           { name: 'Face Pull na Polia', target: '3x 15', sets: [{ weight: 7.5, reps: 15 }, { weight: 7.5, reps: 15 }, { weight: 7.5, reps: 15 }] },
-          { name: 'Abdominal Infra', target: '4x 12-15', sets: [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }, { weight: 0, reps: 12 }, { weight: 0, reps: 12 }] }
+          { name: 'Abdominal Infra', target: '3x 15', sets: [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }, { weight: 0, reps: 15 }] },
+          { name: 'Cardio — Esteira ou Bicicleta', target: '1x 15 min', sets: [{ weight: 0, reps: 15 }] }
         ]
       }
     ];
@@ -651,10 +703,38 @@
       // Sessão 10 — 21/12/2026 (Dia 2)
       { data: '2026-12-21', dia: 'Dia 2 — Costas e Trapézio', exercicio: 'Puxada Alta Aberta (Pulley Frente)', carga: 30, seriesReps: '12-10-10-10', totalReps: 42, volume: 1260, obs: '' },
       { data: '2026-12-21', dia: 'Dia 2 — Costas e Trapézio', exercicio: 'Remada Curvada com Barra (ou Cavalinho)', carga: 20, seriesReps: '10-10-8-8', totalReps: 36, volume: 720, obs: '' },
-      { data: '2026-12-21', dia: 'Dia 2 — Costas e Trapézio', exercicio: 'Remada Baixa Sentada (Triângulo)', carga: 30, seriesReps: '12-10-10', totalReps: 32, volume: 960, obs: '' }
+      { data: '2026-12-21', dia: 'Dia 2 — Costas e Trapézio', exercicio: 'Remada Baixa Sentada (Triângulo)', carga: 30, seriesReps: '12-10-10', totalReps: 32, volume: 960, obs: '' },
+
+      // Sessão 11 — 23/12/2026 (Dia 4)
+      { data: '2026-12-23', dia: 'Dia 4 — Braço', exercicio: 'Tríceps Testa (Halteres)', carga: 15, seriesReps: '10-10-9-8', totalReps: 37, volume: 555, obs: '', duracao: '00:55:26' },
+      { data: '2026-12-23', dia: 'Dia 4 — Braço', exercicio: 'Tríceps Francês (Polia)', carga: 5, seriesReps: '12-10-12', totalReps: 34, volume: 170, obs: '', duracao: '00:55:26' },
+      { data: '2026-12-23', dia: 'Dia 4 — Braço', exercicio: 'Tríceps Pulley (Corda)', carga: 10, seriesReps: '11-8-12', totalReps: 31, volume: 280, obs: '', duracao: '00:55:26' },
+      { data: '2026-12-23', dia: 'Dia 4 — Braço', exercicio: 'Rosca Direta (Barra W)', carga: 20, seriesReps: '12-12-8-8', totalReps: 40, volume: 680, obs: '', duracao: '00:55:26' },
+      { data: '2026-12-23', dia: 'Dia 4 — Braço', exercicio: 'Rosca Inclinada com Halteres', carga: 7, seriesReps: '12-12-12', totalReps: 36, volume: 252, obs: '', duracao: '00:55:26' },
+      { data: '2026-12-23', dia: 'Dia 4 — Braço', exercicio: 'Rosca Martelo com Halteres', carga: 7, seriesReps: '12-12-12', totalReps: 36, volume: 252, obs: '', duracao: '00:55:26' },
+      { data: '2026-12-23', dia: 'Dia 4 — Braço', exercicio: 'Rosca Inversa na Polia', carga: 10, seriesReps: '15-15-11', totalReps: 41, volume: 345, obs: '', duracao: '00:55:26' }
     ];
 
-    const DEFAULT_BODY = [];
+    const DEFAULT_BODY = [
+      {
+        id: 1765929600000,
+        date: '2026-12-17',
+        weight: 67.55,
+        bf: 15.20,
+        muscle: 54.34,
+        shoulder: 103.50,
+        chest: 85.50,
+        waist: 81.00,
+        hip: 94.00,
+        armR: 29.00,
+        armL: 28.00,
+        armLContracted: 30.00,
+        forearm: 26.00,
+        thighR: 55.00,
+        thighL: 55.50,
+        calf: 35.00
+      }
+    ];
 
     const DEFAULT_STATE = {
       activeWorkoutDay: 'Dia 1',
@@ -717,6 +797,29 @@
       window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
+    function exportAllData() {
+      try {
+        const payload = {
+          app: 'Minha Evolução',
+          exportedAt: new Date().toISOString(),
+          data: state
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `minha-evolucao-backup-${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup exportado com sucesso!');
+      } catch (e) {
+        console.warn('Erro ao exportar dados:', e);
+        showToast('Não foi possível exportar os dados.');
+      }
+    }
+
     // ==================== NAVEGAÇÃO ====================
     function navigateTo(view) {
       ['inicio', 'treino', 'corpo', 'dieta'].forEach(v => {
@@ -754,6 +857,14 @@
     }
 
     // ==================== CRONÔMETRO TOTAL DO TREINO ====================
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function formatDuration(ms) {
       const totalSeconds = Math.max(0, Math.floor(ms / 1000));
       const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
@@ -830,6 +941,8 @@
 
     function startWorkoutTimer() {
       dismissTimerSummary();
+      const dateInput = document.getElementById('workout-date-input');
+      if (dateInput) dateInput.value = getTodayISO();
       state.workoutTimer = { status: 'running', startedAt: Date.now(), accumulatedMs: 0, lastDuration: null };
       persistState();
       updateWorkoutTimerUI();
@@ -837,20 +950,38 @@
       showToast('Treino iniciado! Bom treino.');
     }
 
-    function togglePauseWorkoutTimer() {
-      const t = state.workoutTimer;
-      if (t.status === 'running') {
-        t.accumulatedMs = (t.accumulatedMs || 0) + (Date.now() - t.startedAt);
-        t.startedAt = null;
-        t.status = 'paused';
-        clearInterval(workoutTimerInterval);
-      } else if (t.status === 'paused') {
-        t.startedAt = Date.now();
-        t.status = 'running';
-        ensureTimerTicking();
+    function finishAndSaveWorkout() {
+      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
+      const data = document.getElementById('workout-date-input').value || getTodayISO();
+      let duracao = state.workoutTimer.lastDuration || null;
+
+      if (state.workoutTimer.status === 'running' || state.workoutTimer.status === 'paused') {
+        duracao = formatDuration(getCurrentElapsedMs());
+        finishWorkoutTimer();
       }
+
+      split.exercises.forEach(ex => {
+        const carga = ex.sets.length ? Math.max(...ex.sets.map(s => Number(s.weight) || 0)) : 0;
+        const seriesReps = ex.sets.map(s => s.reps).join('-');
+        const totalReps = ex.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0);
+        const volume = ex.sets.reduce((acc, s) => acc + ((parseFloat(s.weight) || 0) * (parseInt(s.reps, 10) || 0)), 0);
+
+        state.workoutHistory.push({
+          data, dia: split.fullName, exercicio: ex.name,
+          carga, seriesReps, totalReps, volume: +volume.toFixed(1), obs: (ex.sessionNote || '').trim(),
+          ...(duracao ? { duracao } : {})
+        });
+        ex.sessionNote = '';
+      });
+
+      state.workoutTimer.lastDuration = null;
       persistState();
-      updateWorkoutTimerUI();
+      showToast(`${split.id} finalizado e salvo${duracao ? ' (' + duracao + ')' : ''}!`);
+      switchTreinoTab('historico');
+    }
+
+    function saveWorkoutSession() {
+      finishAndSaveWorkout();
     }
 
     function finishWorkoutTimer() {
@@ -910,7 +1041,6 @@
 
       const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay) || state.workoutSplits[0];
       document.getElementById('active-split-title').textContent = split.fullName;
-      document.getElementById('active-split-subtitle').textContent = `${split.exercises.length} exercícios • Registro por série`;
 
       // Banner de última sessão deste dia específico
       const bannerEl = document.getElementById('split-last-session-banner');
@@ -924,17 +1054,15 @@
         const lastDateBR = `${ld}/${lm}/${ly}`;
 
         bannerEl.innerHTML = `
-          <div class="rounded-2xl p-3.5 bg-blue-950/40 border border-blue-800/60 flex flex-wrap items-center justify-between gap-3">
+          <div class="rounded-2xl p-3 bg-blue-950/35 border border-blue-800/50 flex flex-wrap items-center justify-between gap-2.5">
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Última vez neste treino</span>
-              </div>
-              <p class="text-xs font-extrabold text-white mt-1">
-                ${lastDateBR} • Volume anterior: <span class="text-sky-400">${Math.round(lastSessionVol).toLocaleString('pt-BR')} kg</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Última sessão deste treino</span>
+              <p class="text-xs font-extrabold text-white mt-0.5">
+                ${lastDateBR} • <span class="text-sky-400">${Math.round(lastSessionVol).toLocaleString('pt-BR')} kg</span>
               </p>
             </div>
             <button onclick="openDayHistory('${split.fullName.replace(/'/g, "\\'")}')" class="btn-tap shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-600 text-sky-300 hover:text-white border border-blue-700/60 text-xs font-bold shadow-sm transition">
-              Ver Histórico deste Dia
+              Ver Histórico
             </button>
           </div>
         `;
@@ -947,6 +1075,9 @@
       }
 
       let splitVolume = 0;
+      let splitMetaVolume = 0;
+      let metasBatidas = 0;
+
       const container = document.getElementById('ficha-exercises-container');
       container.innerHTML = split.exercises.map((ex, exIdx) => {
         const exVol = ex.sets.reduce((acc, s) => acc + ((parseFloat(s.weight) || 0) * (parseInt(s.reps, 10) || 0)), 0);
@@ -959,34 +1090,63 @@
         const lastRec = exHistory[0] || null;
         const currentMaxWeight = ex.sets.length ? Math.max(...ex.sets.map(s => Number(s.weight) || 0)) : 0;
 
-        // Indicador visual comparando carga atual vs última sessão
-        let diffBadge = '';
-        let lastSummaryHtml = `<span class="text-[11px] text-slate-500">Sem histórico anterior deste exercício</span>`;
+        // Meta de volume do exercício (usa último volume registrado como referência)
+        const exMetaVol = lastRec ? (Number(lastRec.volume) || 0) : exVol;
+        splitMetaVolume += exMetaVol;
+        const pct = exMetaVol > 0 ? Math.min(100, Math.round((exVol / exMetaVol) * 100)) : 100;
+        const hitMeta = exMetaVol > 0 && exVol >= exMetaVol;
+        if (hitMeta) metasBatidas++;
+
+        // Badge de status de carga (Manter / Aumentar / Reduzir)
+        let statusBadge = `<span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Sem ref.</span>`;
+        let refText = `Ref: —`;
 
         if (lastRec) {
-          const [, lm, ld] = lastRec.data.split('-');
           const lastW = Number(lastRec.carga) || 0;
+          refText = `Ref: ${lastW} kg`;
           const diff = +(currentMaxWeight - lastW).toFixed(1);
           if (diff > 0) {
-            diffBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">↑ +${diff} kg</span>`;
+            statusBadge = `<span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">↑ +${diff} kg</span>`;
           } else if (diff < 0) {
-            diffBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">↓ ${diff} kg</span>`;
+            statusBadge = `<span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">↓ ${diff} kg</span>`;
           } else {
-            diffBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">= manter</span>`;
+            statusBadge = `<span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-blue-500/15 text-sky-400 border border-blue-500/30">Manter carga</span>`;
           }
-
-          lastSummaryHtml = `
-            <span class="text-[11px] text-slate-300">
-              Última vez (<strong class="text-white">${ld}/${lm}</strong>): <strong class="text-sky-400">${lastW} kg</strong> • ${lastRec.seriesReps} <span class="text-slate-500">(vol: ${Math.round(lastRec.volume)} kg)</span>
-            </span>
-          `;
         }
 
         const histKey = `${split.id}__${exIdx}`;
         const isExpanded = !!expandedExerciseHistory[histKey];
 
+        const isCardio = /cardio|esteira|bicicleta/i.test(ex.name);
+        const isAbdominal = /abdominal/i.test(ex.name);
+
+        if (isCardio) {
+          const done = !!ex.completed;
+          const cardioMin = (ex.sets && ex.sets[0] && parseInt(ex.sets[0].reps, 10)) || 15;
+          return `
+            <div class="card-soft rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <h4 class="text-sm sm:text-base font-extrabold text-white leading-snug">
+                  <span class="text-emerald-400 mr-1">${exIdx + 1}.</span>${ex.name}
+                </h4>
+                <p class="text-xs font-semibold text-slate-400 mt-1">
+                  Tempo: <strong class="text-sky-400">${cardioMin} min</strong>
+                </p>
+              </div>
+              <button onclick="toggleCardioDone(${exIdx})" class="btn-tap shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                done
+                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                  : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-blue-500/50'
+              }">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                ${done ? 'Feito' : 'Marcar'}
+              </button>
+            </div>
+          `;
+        }
+
         const historyDrawerHtml = isExpanded && exHistory.length > 0 ? `
-          <div class="mt-2 rounded-xl bg-slate-950 border border-slate-800 p-2.5 space-y-1.5">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5 space-y-1.5">
             <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 px-1">
               <span>Execuções anteriores</span>
               <span>Carga • Reps • Vol</span>
@@ -1008,132 +1168,138 @@
           </div>
         ` : '';
 
-        const setsHtml = ex.sets.map((s, sIdx) => `
-          <div class="grid grid-cols-12 items-center gap-2 py-1.5">
-            <span class="col-span-3 text-xs font-bold text-slate-400">Série ${sIdx + 1}</span>
-            <div class="col-span-4 relative">
-              <input type="number" step="0.5" inputmode="decimal" value="${s.weight}"
-                onchange="updateSetValue(${exIdx}, ${sIdx}, 'weight', this.value)"
-                class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white text-center focus:outline-none" />
-              <span class="text-[10px] font-semibold text-slate-500 absolute right-2 top-2">kg</span>
-            </div>
-            <div class="col-span-4 relative">
-              <input type="number" inputmode="numeric" value="${s.reps}"
-                onchange="updateSetValue(${exIdx}, ${sIdx}, 'reps', this.value)"
-                class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-emerald-400 text-center focus:outline-none" />
-              <span class="text-[10px] font-semibold text-slate-500 absolute right-2 top-2">rep</span>
-            </div>
-            <div class="col-span-1 flex justify-end">
-              ${ex.sets.length > 1 ? `<button onclick="removeSet(${exIdx}, ${sIdx})" class="text-slate-600 hover:text-rose-400 text-xs font-bold">✕</button>` : ''}
-            </div>
-          </div>
-        `).join('');
+        // Extrai quantidade de séries meta a partir de ex.target (ex.: "4x 8-10" -> 4)
+        const targetSetsMatch = String(ex.target || '').match(/^(\d+)x/i);
+        const targetSetsCount = targetSetsMatch ? parseInt(targetSetsMatch[1], 10) : ex.sets.length;
 
-        return `
-          <div class="card-soft rounded-2xl p-4 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <h4 class="text-sm font-extrabold text-white">${ex.name}</h4>
-                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                  <p class="text-[11px] font-semibold text-slate-400">Meta: ${ex.target}</p>
-                  ${diffBadge}
+        const setsHtml = ex.sets.map((s, sIdx) => {
+          const isExtra = sIdx >= targetSetsCount;
+          const isDone = (parseInt(s.reps, 10) || 0) > 0 && (isAbdominal || (parseFloat(s.weight) || 0) >= 0);
+          const badgeCls = isExtra
+            ? 'border border-dashed border-slate-600 text-slate-400 bg-slate-900/60'
+            : (isDone ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-slate-800 text-slate-300 border border-slate-700');
+
+          if (isAbdominal) {
+            return `
+              <div class="grid grid-cols-12 items-center gap-2">
+                <div class="col-span-6 flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${badgeCls}">${sIdx + 1}</span>
+                  <span class="text-xs font-semibold ${isExtra ? 'text-slate-500' : 'text-slate-300'} truncate">${isExtra ? 'Extra' : 'Meta'}</span>
+                  ${ex.sets.length > 1 ? `<button onclick="removeSet(${exIdx}, ${sIdx})" title="Remover série" class="ml-auto text-slate-600 hover:text-rose-400 text-[11px] font-bold pr-1">✕</button>` : ''}
+                </div>
+                <div class="col-span-6">
+                  <input type="number" inputmode="numeric" value="${s.reps}"
+                    onchange="updateSetValue(${exIdx}, ${sIdx}, 'reps', this.value)"
+                    class="w-full h-11 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-2 text-base font-extrabold text-white text-center focus:outline-none transition" />
                 </div>
               </div>
-              <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700">${Math.round(exVol)} kg</span>
+            `;
+          }
+
+          return `
+            <div class="grid grid-cols-12 items-center gap-2">
+              <div class="col-span-4 flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${badgeCls}">${sIdx + 1}</span>
+                <span class="text-xs font-semibold ${isExtra ? 'text-slate-500' : 'text-slate-300'} truncate">${isExtra ? 'Extra' : 'Meta'}</span>
+                ${ex.sets.length > 1 ? `<button onclick="removeSet(${exIdx}, ${sIdx})" title="Remover série" class="ml-auto text-slate-600 hover:text-rose-400 text-[11px] font-bold pr-1">✕</button>` : ''}
+              </div>
+              <div class="col-span-4">
+                <input type="number" inputmode="numeric" value="${s.reps}"
+                  onchange="updateSetValue(${exIdx}, ${sIdx}, 'reps', this.value)"
+                  class="w-full h-11 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-2 text-base font-extrabold text-white text-center focus:outline-none transition" />
+              </div>
+              <div class="col-span-4">
+                <input type="number" step="0.5" inputmode="decimal" value="${s.weight}"
+                  onchange="updateSetValue(${exIdx}, ${sIdx}, 'weight', this.value)"
+                  class="w-full h-11 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-2 text-base font-extrabold text-emerald-400 text-center focus:outline-none transition" />
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="card-soft rounded-2xl p-4 space-y-3.5">
+            <!-- Cabeçalho do Exercício -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="text-sm sm:text-base font-extrabold text-white leading-snug">
+                  <span class="text-emerald-400 mr-1">${exIdx + 1}.</span>${ex.name}
+                </h4>
+                <p class="text-[11px] font-semibold text-slate-400 mt-1">
+                  ${ex.target} <span class="mx-1.5 text-slate-700">•</span> <span class="text-slate-300">${refText}</span>
+                </p>
+              </div>
+              ${statusBadge}
             </div>
 
-            <!-- Linha compacta de referência da última sessão + botão Histórico -->
-            <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5">
-              <div class="min-w-0 truncate">${lastSummaryHtml}</div>
-              ${exHistory.length > 0 ? `
-                <button onclick="toggleExerciseHistory('${histKey}')" class="btn-tap shrink-0 text-[10px] font-bold text-sky-400 hover:text-white bg-slate-900 border border-slate-700 px-2 py-1 rounded-lg">
-                  ${isExpanded ? 'Ocultar' : 'Histórico'}
-                </button>
-              ` : ''}
+            <!-- Barra de Progresso de Volume + Botão Histórico (sem timer de descanso) -->
+            <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs text-slate-400 min-w-0">
+                  Volume: <strong class="text-white">${Math.round(exVol).toLocaleString('pt-BR')} kg</strong>
+                  ${exMetaVol > 0 ? `<span class="text-slate-500"> / meta ${Math.round(exMetaVol).toLocaleString('pt-BR')} kg</span>` : ''}
+                </div>
+                ${exHistory.length > 0 ? `
+                  <button onclick="toggleExerciseHistory('${histKey}')" class="btn-tap shrink-0 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-1 rounded-lg transition">
+                    ${isExpanded ? 'Ocultar ▲' : 'Histórico ▼'}
+                  </button>
+                ` : ''}
+              </div>
+              <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${hitMeta ? 'bg-emerald-400' : 'bg-amber-400'}" style="width: ${pct}%"></div>
+              </div>
             </div>
+
             ${historyDrawerHtml}
 
-            <div class="divide-y divide-slate-800/70">${setsHtml}</div>
-            <button onclick="addSet(${exIdx})" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 bg-blue-500/10 px-3 py-1.5 rounded-lg border border-blue-500/25">
-              + Adicionar série
-            </button>
+            <!-- Cabeçalho das Colunas de Séries -->
+            <div class="grid grid-cols-12 gap-2 px-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              ${isAbdominal
+                ? `<span class="col-span-6">Série</span><span class="col-span-6 text-center">Reps</span>`
+                : `<span class="col-span-4">Série</span><span class="col-span-4 text-center">Reps</span><span class="col-span-4 text-center">Carga (kg)</span>`
+              }
+            </div>
+
+            <!-- Linhas de Séries -->
+            <div class="space-y-2">${setsHtml}</div>
+
+            <!-- Botão Série Extra + Observação rápida -->
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button onclick="addSet(${exIdx})" class="btn-tap text-[11px] font-bold text-sky-400 hover:text-sky-300 bg-blue-500/10 px-3 py-1.5 rounded-lg border border-blue-500/25">
+                + Série extra
+              </button>
+            </div>
+            <input type="text" placeholder="Observação rápida desta sessão (opcional)..."
+              value="${(ex.sessionNote || '').replace(/"/g, '&quot;')}"
+              onchange="updateExerciseNote(${exIdx}, this.value)"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-200 placeholder-slate-500 focus:outline-none transition" />
           </div>
         `;
       }).join('');
 
       document.getElementById('active-split-volume').textContent = `${Math.round(splitVolume).toLocaleString('pt-BR')} kg`;
+      document.getElementById('active-split-volume-meta').textContent = splitMetaVolume > 0
+        ? `/ meta ${Math.round(splitMetaVolume).toLocaleString('pt-BR')} kg`
+        : '';
+      document.getElementById('active-split-metas-badge').textContent = `${metasBatidas}/${split.exercises.length} metas`;
+      document.getElementById('active-split-subtitle').textContent = `${split.exercises.length} exercícios`;
     }
 
-    function toggleExerciseHistory(histKey) {
-      expandedExerciseHistory[histKey] = !expandedExerciseHistory[histKey];
-      renderFicha();
-    }
-
-    function openDayHistory(fullDayName) {
-      switchTreinoTab('historico');
-      const fd = document.getElementById('filter-day');
-      if (fd) {
-        fd.value = fullDayName;
-        renderHistory();
+    function updateExerciseNote(exIdx, val) {
+      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
+      if (split && split.exercises[exIdx]) {
+        split.exercises[exIdx].sessionNote = val;
+        persistState();
       }
     }
 
-    function selectWorkoutDay(dayId) {
-      state.activeWorkoutDay = dayId;
-      persistState();
-      renderFicha();
-    }
-
-    function updateSetValue(exIdx, sIdx, field, val) {
+    function toggleCardioDone(exIdx) {
       const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
-      split.exercises[exIdx].sets[sIdx][field] = val === '' ? 0 : parseFloat(val);
-      persistState();
-      renderFicha();
-    }
-
-    function addSet(exIdx) {
-      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
-      const last = split.exercises[exIdx].sets[split.exercises[exIdx].sets.length - 1] || { weight: 0, reps: 10 };
-      split.exercises[exIdx].sets.push({ weight: last.weight, reps: last.reps });
-      persistState();
-      renderFicha();
-    }
-
-    function removeSet(exIdx, sIdx) {
-      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
-      if (split.exercises[exIdx].sets.length <= 1) return;
-      split.exercises[exIdx].sets.splice(sIdx, 1);
-      persistState();
-      renderFicha();
-    }
-
-    function saveWorkoutSession() {
-      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
-      const data = document.getElementById('workout-date-input').value || '2026-12-22';
-      let duracao = state.workoutTimer.lastDuration || null;
-
-      if (state.workoutTimer.status === 'running' || state.workoutTimer.status === 'paused') {
-        duracao = formatDuration(getCurrentElapsedMs());
-        finishWorkoutTimer();
+      if (split && split.exercises[exIdx]) {
+        split.exercises[exIdx].completed = !split.exercises[exIdx].completed;
+        persistState();
+        renderFicha();
       }
-
-      split.exercises.forEach(ex => {
-        const carga = ex.sets.length ? Math.max(...ex.sets.map(s => Number(s.weight) || 0)) : 0;
-        const seriesReps = ex.sets.map(s => s.reps).join('-');
-        const totalReps = ex.sets.reduce((acc, s) => acc + (parseInt(s.reps, 10) || 0), 0);
-        const volume = ex.sets.reduce((acc, s) => acc + ((parseFloat(s.weight) || 0) * (parseInt(s.reps, 10) || 0)), 0);
-
-        state.workoutHistory.push({
-          data, dia: split.fullName, exercicio: ex.name,
-          carga, seriesReps, totalReps, volume: +volume.toFixed(1), obs: '',
-          ...(duracao ? { duracao } : {})
-        });
-      });
-
-      state.workoutTimer.lastDuration = null;
-      persistState();
-      showToast(`${split.id} salvo${duracao ? ' (' + duracao + ')' : ''} no histórico!`);
-      switchTreinoTab('historico');
     }
 
     // ==================== PROGRESSO ====================
@@ -1589,6 +1755,8 @@
 
     // ==================== INICIALIZAÇÃO ====================
     window.addEventListener('DOMContentLoaded', () => {
+      const dateInput = document.getElementById('workout-date-input');
+      if (dateInput) dateInput.value = getTodayISO();
       updateWorkoutTimerUI();
       ensureTimerTicking();
       navigateTo('inicio');
