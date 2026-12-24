@@ -987,6 +987,72 @@
       document.getElementById('workout-timer-summary').classList.add('hidden');
     }
 
+    function togglePauseWorkoutTimer() {
+      const t = state.workoutTimer;
+      if (t.status === 'running') {
+        t.accumulatedMs = getCurrentElapsedMs();
+        t.startedAt = null;
+        t.status = 'paused';
+        clearInterval(workoutTimerInterval);
+      } else if (t.status === 'paused') {
+        t.startedAt = Date.now();
+        t.status = 'running';
+        ensureTimerTicking();
+      }
+      persistState();
+      updateWorkoutTimerUI();
+    }
+
+    function selectWorkoutDay(dayId) {
+      state.activeWorkoutDay = dayId;
+      persistState();
+      renderFicha();
+    }
+
+    function toggleExerciseHistory(histKey) {
+      expandedExerciseHistory[histKey] = !expandedExerciseHistory[histKey];
+      renderFicha();
+    }
+
+    function openDayHistory(dayFullName) {
+      switchTreinoTab('historico');
+      const fd = document.getElementById('filter-day');
+      if (fd) {
+        fd.value = dayFullName;
+        renderHistory();
+      }
+    }
+
+    function updateSetValue(exIdx, sIdx, field, val) {
+      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
+      if (!split || !split.exercises[exIdx] || !split.exercises[exIdx].sets[sIdx]) return;
+      if (field === 'weight') {
+        split.exercises[exIdx].sets[sIdx].weight = parseFloat(val) || 0;
+      } else if (field === 'reps') {
+        split.exercises[exIdx].sets[sIdx].reps = parseInt(val, 10) || 0;
+      }
+      persistState();
+      renderFicha();
+    }
+
+    function addSet(exIdx) {
+      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
+      if (!split || !split.exercises[exIdx]) return;
+      const sets = split.exercises[exIdx].sets;
+      const last = sets[sets.length - 1] || { weight: 0, reps: 10 };
+      sets.push({ weight: last.weight, reps: last.reps });
+      persistState();
+      renderFicha();
+    }
+
+    function removeSet(exIdx, sIdx) {
+      const split = state.workoutSplits.find(s => s.id === state.activeWorkoutDay);
+      if (!split || !split.exercises[exIdx] || split.exercises[exIdx].sets.length <= 1) return;
+      split.exercises[exIdx].sets.splice(sIdx, 1);
+      persistState();
+      renderFicha();
+    }
+
     // ==================== TREINO: SUB-ABAS ====================
     function switchTreinoTab(tab) {
       currentTreinoTab = tab;
